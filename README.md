@@ -1,60 +1,66 @@
-# Java Weather Sensor Logger
+# Weather Sensor Logger
 
-A Java weather sensor GUI project that reads simulated weather sensor data, displays temperature values on a map, and logs sensor readings asynchronously using a threaded logger.
+A Java application that displays simulated temperature readings on a map and saves them to a log file. It was built as a university group project using a course-provided weather simulator.
 
-The project was developed as part of an object-oriented programming and threads course. It focuses on GUI interaction, sensor polling, protocol-based communication, and thread-safe logging.
+## How it works
 
-## Features
+The application asks the simulator for its sensor list, then reads each sensor every 500 ms while updates are active. Requests and replies use a small binary protocol through Java data streams.
 
-- Starts a weather simulation and GUI
-- Fetches available weather sensors from the simulation
-- Polls active sensors at a fixed interval
-- Displays temperature values on a map
-- Logs sensor readings to a file
-- Uses a separate logger thread for asynchronous file writing
-- Uses protocol constants for sensor queries and responses
-- Handles clean logger shutdown when the GUI exits
+Readings are displayed on the map and passed to a separate logging thread. A shared buffer holds messages until the logger writes them, so the file writing is kept out of the polling loop. Closing the window cancels polling and asks the logger to finish its queued messages before stopping.
 
-## Tech Stack
+The readings are simulated; the application does not connect to physical weather sensors.
 
-- Java
-- Swing-based GUI
-- Threads
-- Timer-based polling
-- Buffered logging
-- DataInputStream / DataOutputStream
-- Course-provided weather simulation library
+## Built with
 
-## Key Concepts
+Java, Swing-based course tools, timers, threads, data streams and buffered file logging.
 
-- Object-oriented programming
-- Threaded logging
-- Producer-consumer style buffering
-- GUI event handling
-- Protocol-based communication
-- Separation of responsibilities
+## Setup
 
-## Project Structure
+Use JDK 21 or later. The original course library is included at `libs/assignment2.jar`.
 
-```text
-src/
-  Main.java
-  WeatherGUI.java
-  WeatherLogger.java
-  WeatherProtocol.java
+From the project root on macOS or Linux:
 
-SekvensDiagram/
+```bash
+mkdir -p out
+javac --release 21 -cp 'libs/*' -d out src/*.java
+java -cp 'out:libs/*' Main
 ```
 
-## How It Works
-The application starts a course-provided weather simulation and connects it to a GUI. When the user starts the simulation, the GUI polls available sensors at a fixed interval and reads temperature values through input and output streams.
+On Windows, use `java -cp "out;libs/*" Main` to launch it.
 
-Sensor readings are displayed on the map and passed to WeatherLogger. The logger uses a separate thread and a buffer so file writing does not block the GUI or sensor polling.
+Use the play/pause button to start or stop sensor polling. Readings are appended to `weather_log.txt` in the working directory.
 
-Dependencies
-This project depends on a course-provided library from Malmö University. The .jar.
+## Project structure
 
-To run the project locally, the required course library must be added to the classpath.
+```text
+src/Main.java             Starts the simulator, logger and GUI
+src/WeatherGUI.java       Sensor discovery, polling and map updates
+src/WeatherLogger.java    Queued file writing and shutdown
+src/WeatherProtocol.java  Protocol version and message types
+libs/assignment2.jar      Original course library
+SekvensDiagram/           Sequence diagram
+tests/                    Logger integration test
+```
 
-Status
-Educational Java project focused on object-oriented programming, threads, GUI interaction, and asynchronous logging.
+## Tests
+
+After building, compile and run the logger test:
+
+```bash
+javac --release 21 -cp 'out:libs/*' -d out tests/WeatherLoggerTest.java
+java -Djava.awt.headless=true -cp 'out:libs/*' WeatherLoggerTest
+```
+
+On Windows, replace the classpath `:` with `;`.
+
+The test writes 100 queued messages, checks their order after shutdown and verifies that a later logger instance appends to the same file. It uses a temporary file and does not open the GUI.
+
+The complete source compiles with JDK 23 targeting Java 21, and the logger test passes. The map interface and live polling have not been retested during this check.
+
+## Remaining work
+
+GUI updates and play/pause state cross thread boundaries and need more concurrency testing. Polling uses blocking stream reads without an explicit timeout, so a stalled simulator can delay updates and shutdown.
+
+The logger test covers queued messages followed by shutdown; it does not cover messages being added at the same time as shutdown or file-write failures.
+
+Source and library details are in [CREDITS.md](CREDITS.md).
